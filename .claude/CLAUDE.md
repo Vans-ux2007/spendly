@@ -20,22 +20,27 @@ There is no linter, build step or JS bundler.
 
 ## Architecture
 
+```text
 expense-tracker/
-├── app.py                  # Flask app: routes and the entry point
+├── app.py                  # Flask app: routes, template filters (inr, short_date), entry point
 ├── database/
 │   ├── __init__.py         # makes database/ a Python package
-│   └── db.py               # database helpers (currently only comments)
+│   └── db.py               # SQLite helpers: get_db, init_db, seed_db, user lookup/create/verify, CATEGORIES
 ├── templates/              # Jinja2 HTML pages
 │   ├── base.html           # shared layout: fonts, CSS, JS, page blocks
 │   ├── landing.html        # home page at /
 │   ├── login.html          # sign-in form at /login
+│   ├── privacy.html        # privacy policy at /privacy
 │   ├── profile.html        # profile page at /profile (login required)
-│   └── register.html       # sign-up form at /register
+│   ├── register.html       # sign-up form at /register
+│   └── terms.html          # terms and conditions at /terms
 ├── static/                 # files served as-is
 │   ├── css/style.css       # all styling
-│   └── js/main.js          # JavaScript (currently empty)
+│   └── js/main.js          # vanilla JS, one IIFE per feature (currently: landing video modal)
+├── spendly.db              # SQLite database, created on startup (gitignored)
 ├── requirements.txt        # Python dependencies
 └── .gitignore
+```
 
 ## Code Style
 
@@ -47,9 +52,9 @@ expense-tracker/
 
 ## Tech Constraints
 
-- **Flask Only** - no FastAPI,no Django,no other frameworks.
-- **VanillaJS Only** - no React,no JQuery,pure vanilla JS
-- **No new pip packages** - work within `requirements.txt' unless explicitly told otherwise.
+- **Flask Only** - no FastAPI, no Django, no other frameworks.
+- **VanillaJS Only** - no React, no JQuery, pure vanilla JS
+- **No new pip packages** - work within `requirements.txt` unless explicitly told otherwise.
 
 
 ## Subagent policy
@@ -67,10 +72,12 @@ before implementing any new feature.
 | Route | Status |
 |---|---|
 | `GET /` | Implemented — renders `landing.html` |
-| `GET /register` | Implemented — renders `register.html` |
-| `GET/POST /login` | Implemented — sign-in form; POST verifies credentials and starts a session |
+| `GET/POST /register` | Implemented — sign-up form; POST validates, creates the user, redirects to `/login` |
+| `GET/POST /login` | Implemented — sign-in form; POST verifies credentials, starts a session, redirects to `/profile` |
 | `GET /logout` | Implemented — clears the session, redirects to `/login` |
 | `GET /profile` | Implemented — renders `profile.html` with the signed-in user's details (sample transactions; real expenses in a later step), login required |
+| `GET /terms` | Implemented — renders `terms.html` (placeholder legal text) |
+| `GET /privacy` | Implemented — renders `privacy.html` (placeholder legal text) |
 | `GET /expenses/add` | Stub — Step 7 |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
@@ -86,5 +93,5 @@ before implementing any new feature.
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
 - **`database/db.py`** — do not assume helpers exist until the step that implements them
-- **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
+- **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` runs `PRAGMA foreign_keys = ON`, so always open connections through `get_db()`, never `sqlite3.connect()` directly
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this
