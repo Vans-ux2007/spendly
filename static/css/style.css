@@ -939,26 +939,36 @@ html.modal-open { overflow: hidden; }
     height: 0.5rem;
     border: none;
     border-radius: 999px;
-    background: var(--accent-light);
+    background: var(--bar-track, var(--accent-light));
     overflow: hidden;
     -webkit-appearance: none;
     appearance: none;
 }
 
 .category-bar::-webkit-progress-bar {
-    background: var(--accent-light);
+    background: var(--bar-track, var(--accent-light));
     border-radius: 999px;
 }
 
 .category-bar::-webkit-progress-value {
-    background: var(--accent);
+    background: var(--bar-fill, var(--accent));
     border-radius: 999px;
 }
 
 .category-bar::-moz-progress-bar {
-    background: var(--accent);
+    background: var(--bar-fill, var(--accent));
     border-radius: 999px;
 }
+
+/* Each bar takes its category's colour, matching the table badges. The
+   progress pseudo-elements read --bar-fill / --bar-track from the bar. */
+.category-bar--food { --bar-fill: var(--cat-food); --bar-track: var(--cat-food-bg); }
+.category-bar--transport { --bar-fill: var(--cat-transport); --bar-track: var(--cat-transport-bg); }
+.category-bar--bills { --bar-fill: var(--cat-bills); --bar-track: var(--cat-bills-bg); }
+.category-bar--health { --bar-fill: var(--cat-health); --bar-track: var(--cat-health-bg); }
+.category-bar--entertainment { --bar-fill: var(--cat-entertainment); --bar-track: var(--cat-entertainment-bg); }
+.category-bar--shopping { --bar-fill: var(--cat-shopping); --bar-track: var(--cat-shopping-bg); }
+.category-bar--other { --bar-fill: var(--cat-other); --bar-track: var(--cat-other-bg); }
 
 .category-percent {
     width: 2.75rem;
@@ -992,6 +1002,45 @@ html.modal-open { overflow: hidden; }
 .profile-section a:focus-visible {
     outline: 2px solid var(--accent-2);
     outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile period filter                                               */
+/* ------------------------------------------------------------------ */
+
+/* Segmented control: one row of links, the active one filled with ink. */
+.period-filter {
+    display: flex;
+    gap: 0.25rem;
+    align-self: flex-start;
+    padding: 0.25rem;
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.period-filter-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.period-filter-link:hover {
+    color: var(--ink);
+    background: var(--paper-warm);
+}
+
+.period-filter-link--active,
+.period-filter-link--active:hover {
+    color: var(--paper);
+    background: var(--ink);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1040,4 +1089,8 @@ html.modal-open { overflow: hidden; }
     .profile-panel { padding: 1.25rem; }
     .stat-tile--primary .stat-value { font-size: 1.9rem; }
     .empty-state .btn-ghost { min-height: 40px; }
+
+    /* Full-width filter with equal options, so all three fit at 375px. */
+    .period-filter { align-self: stretch; }
+    .period-filter-link { flex: 1; padding: 0 0.5rem; }
 }

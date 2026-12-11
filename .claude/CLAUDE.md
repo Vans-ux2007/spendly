@@ -75,7 +75,7 @@ before implementing any new feature.
 | `GET/POST /register` | Implemented — sign-up form; POST validates, creates the user, redirects to `/login` |
 | `GET/POST /login` | Implemented — sign-in form; POST verifies credentials, starts a session, redirects to `/profile` |
 | `GET /logout` | Implemented — clears the session, redirects to `/login` |
-| `GET /profile` | Implemented — renders `profile.html` with the signed-in user's details (sample transactions; real expenses in a later step), login required |
+| `GET /profile` | Implemented — renders `profile.html` with the signed-in user's details and their real expenses for `?period=today|week|month` (default today; stats cover the whole period, table shows the 10 most recent), login required |
 | `GET /terms` | Implemented — renders `terms.html` (placeholder legal text) |
 | `GET /privacy` | Implemented — renders `privacy.html` (placeholder legal text) |
 | `GET /expenses/add` | Stub — Step 7 |
