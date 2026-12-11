@@ -18,13 +18,36 @@
             </div>
         </section>
 
-        <nav class="period-filter" aria-label="Time period">
-            {% for p in periods %}
-            <a href="{{ url_for('profile', period=p.key) }}"
-               class="period-filter-link{% if p.key == period.key %} period-filter-link--active{% endif %}"
-               {% if p.key == period.key %}aria-current="page"{% endif %}>{{ p.label }}</a>
-            {% endfor %}
-        </nav>
+        <div class="profile-filters">
+            <nav class="period-filter" aria-label="Time period">
+                {% for p in periods %}
+                <a href="{{ url_for('profile', period=p.key) }}"
+                   class="period-filter-link{% if p.key == period.key %} period-filter-link--active{% endif %}"
+                   {% if p.key == period.key %}aria-current="page"{% endif %}>{{ p.label }}</a>
+                {% endfor %}
+            </nav>
+
+            {% if error %}
+            <p class="date-range-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <form class="date-range" method="get" action="{{ url_for('profile') }}" aria-label="Custom date range">
+                <div class="date-range-field">
+                    <label for="range-start">From</label>
+                    <input type="date" id="range-start" name="start" class="form-input" value="{{ period.start }}">
+                </div>
+                <div class="date-range-field">
+                    <label for="range-end">To</label>
+                    <input type="date" id="range-end" name="end" class="form-input" value="{{ period.end }}">
+                </div>
+                <button type="submit" class="date-range-submit">Apply</button>
+                {% if period.key == 'custom' %}
+                <a href="{{ url_for('profile') }}" class="btn-ghost date-range-clear">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <p class="date-range-caption">Showing expenses {{ period.phrase }}</p>
 
         <section class="profile-stats" aria-labelledby="stats-heading">
             <h2 class="visually-hidden" id="stats-heading">Summary</h2>
