@@ -1044,6 +1044,87 @@ html.modal-open { overflow: hidden; }
 }
 
 /* ------------------------------------------------------------------ */
+/* Profile date range                                                  */
+/* ------------------------------------------------------------------ */
+
+/* Presets and the custom range form side by side; the error takes a full row. */
+.profile-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.date-range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.date-range-field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-bottom: 0.4rem;
+}
+
+/* .form-input is full width in the auth forms; keep it inline here. */
+.date-range .form-input {
+    width: auto;
+    min-height: 40px;
+    background: var(--paper-card);
+}
+
+.date-range-submit {
+    min-height: 40px;
+    padding: 0 1.25rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.date-range-submit:hover { background: var(--accent); }
+
+.date-range-submit:focus-visible {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+}
+
+.date-range-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 1.25rem;
+}
+
+.date-range-error {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    background: var(--danger-light);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+}
+
+.date-range-caption {
+    margin-top: -0.75rem;
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+}
+
+/* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -1093,4 +1174,15 @@ html.modal-open { overflow: hidden; }
     /* Full-width filter with equal options, so all three fit at 375px. */
     .period-filter { align-self: stretch; }
     .period-filter-link { flex: 1; padding: 0 0.5rem; }
+
+    /* Stack the custom range form full width under the presets. */
+    .profile-filters,
+    .date-range {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .date-range-error { flex-basis: auto; }
+    .date-range .form-input,
+    .date-range-submit,
+    .date-range-clear { width: 100%; }
 }

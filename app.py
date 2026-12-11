@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import date, timedelta
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session
@@ -46,6 +47,90 @@ def get_period_range(period, today=None):
     return start.isoformat(), end.isoformat()
 
 
+DATE_FORMAT_ERROR = "Enter dates as YYYY-MM-DD."
+DATE_ORDER_ERROR = "Start date must be on or before the end date."
+
+# Exactly YYYY-MM-DD with ASCII digits. date.fromisoformat alone is too lenient:
+# it also accepts forms such as "20261201".
+ISO_DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def parse_iso_date(value):
+    """Return a date for an exact "YYYY-MM-DD" string of a real day, else None."""
+    if not ISO_DATE_PATTERN.fullmatch(value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:  # well-formed but impossible, e.g. 2026-02-30
+        return None
+
+
+def format_short_date(value):
+    """Turn a date or "2026-12-10" into "10 Dec 2026"."""
+    if isinstance(value, str):
+        value = date.fromisoformat(value)
+    return value.strftime("%d %b %Y")
+
+
+def preset_period(key, today=None):
+    """Return the resolved period dict for a PERIODS key."""
+    start, end = get_period_range(key, today)
+    return {
+        "key": key,
+        "label": PERIODS[key]["label"],
+        "phrase": PERIODS[key]["phrase"],
+        "start": start,
+        "end": end,
+    }
+
+
+def custom_period(start, end):
+    """Return the resolved period dict for a custom range of two dates."""
+    if start == end:
+        phrase = f"on {format_short_date(start)}"
+    else:
+        phrase = f"from {format_short_date(start)} to {format_short_date(end)}"
+    return {
+        "key": "custom",
+        "label": "Custom range",
+        "phrase": phrase,
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+    }
+
+
+def resolve_date_filter(args, today=None):
+    """Work out which dates the profile page shows from its query string.
+
+    Returns (period, error). `period` is a dict with key, label, phrase and
+    inclusive ISO start/end dates; `error` is a message or None.
+
+    - No start or end: the `period` preset (unknown values become the default).
+    - One date only: just that day. Both dates: that range. `period` is ignored.
+    - Invalid dates: the default preset plus an error message.
+    """
+    raw_start = args.get("start", "").strip()
+    raw_end = args.get("end", "").strip()
+
+    if not raw_start and not raw_end:
+        key = args.get("period", DEFAULT_PERIOD)
+        if key not in PERIODS:
+            key = DEFAULT_PERIOD
+        return preset_period(key, today), None
+
+    start = parse_iso_date(raw_start) if raw_start else None
+    end = parse_iso_date(raw_end) if raw_end else None
+    if (raw_start and start is None) or (raw_end and end is None):
+        return preset_period(DEFAULT_PERIOD, today), DATE_FORMAT_ERROR
+
+    # A single date means just that day.
+    start = start or end
+    end = end or start
+    if start > end:
+        return preset_period(DEFAULT_PERIOD, today), DATE_ORDER_ERROR
+    return custom_period(start, end), None
+
+
 def get_initials(name):
     """Return up to two upper-case initials from a name, or "?" if empty."""
     parts = name.split()[:2]
@@ -78,8 +163,9 @@ def summarise_categories(transactions):
 def build_profile_context(user, expenses, period):
     """Return the template variables for profile.html.
 
-    `user` is the signed-in user's row. `expenses` is all of that user's
-    expenses in the selected `period` (a PERIODS key), newest first (from
+    `user` is the signed-in user's row. `period` is the dict returned by
+    resolve_date_filter (a preset or a custom range). `expenses` is all of
+    that user's expenses in the period, newest first (from
     get_expenses_by_user). The stats and the category breakdown cover every
     one of them; the "Recent transactions" table gets only the newest
     RECENT_TRANSACTIONS_LIMIT.
@@ -100,7 +186,7 @@ def build_profile_context(user, expenses, period):
         },
         "transactions": expenses[:RECENT_TRANSACTIONS_LIMIT],
         "categories": categories,
-        "period": {"key": period, **PERIODS[period]},
+        "period": period,
         "periods": [
             {"key": key, "label": option["label"]} for key, option in PERIODS.items()
         ],
@@ -135,7 +221,7 @@ def inr_filter(amount):
 @app.template_filter("short_date")
 def short_date_filter(iso_date):
     """Turn "2026-12-10" into "10 Dec 2026"."""
-    return date.fromisoformat(iso_date).strftime("%d %b %Y")
+    return format_short_date(iso_date)
 
 
 # ------------------------------------------------------------------ #
@@ -238,13 +324,12 @@ def profile():
         session.clear()
         flash("Please sign in to view your profile.", "info")
         return redirect(url_for("login"))
-    period = request.args.get("period", DEFAULT_PERIOD)
-    if period not in PERIODS:
-        period = DEFAULT_PERIOD
-    start_date, end_date = get_period_range(period)
-    expenses = get_expenses_by_user(user["id"], start_date, end_date)
+    period, error = resolve_date_filter(request.args)
+    expenses = get_expenses_by_user(user["id"], period["start"], period["end"])
     context = build_profile_context(user, expenses, period)
-    return render_template("profile.html", **context)
+    return render_template("profile.html", **context, error=error), (
+        400 if error else 200
+    )
 
 
 # ------------------------------------------------------------------ #
