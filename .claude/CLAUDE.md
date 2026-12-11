@@ -29,6 +29,7 @@ expense-tracker/
 │   ├── base.html           # shared layout: fonts, CSS, JS, page blocks
 │   ├── landing.html        # home page at /
 │   ├── login.html          # sign-in form at /login
+│   ├── profile.html        # profile page at /profile (login required)
 │   └── register.html       # sign-up form at /register
 ├── static/                 # files served as-is
 │   ├── css/style.css       # all styling
@@ -69,7 +70,7 @@ before implementing any new feature.
 | `GET /register` | Implemented — renders `register.html` |
 | `GET/POST /login` | Implemented — sign-in form; POST verifies credentials and starts a session |
 | `GET /logout` | Implemented — clears the session, redirects to `/login` |
-| `GET /profile` | Stub — Step 4 |
+| `GET /profile` | Implemented — renders `profile.html` with the signed-in user's details (sample transactions; real expenses in a later step), login required |
 | `GET /expenses/add` | Stub — Step 7 |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |

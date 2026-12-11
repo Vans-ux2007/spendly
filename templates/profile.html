@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Profile · Spendly{% endblock %}
+
+{% block content %}
+
+<section class="profile-section">
+    <div class="profile-container">
+
+        <section class="profile-card" aria-labelledby="profile-name">
+            <div class="profile-avatar" aria-hidden="true">{{ user.initials }}</div>
+            <div class="profile-identity">
+                <h1 class="profile-name" id="profile-name">{{ user.name }}</h1>
+                <p class="profile-meta">{{ user.email }}</p>
+                {% if user.member_since %}
+                <p class="profile-meta">Member since {{ user.member_since|short_date }}</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="profile-stats" aria-labelledby="stats-heading">
+            <h2 class="visually-hidden" id="stats-heading">Summary</h2>
+            <div class="stat-tile stat-tile--primary">
+                <p class="stat-label">Total spent</p>
+                <p class="stat-value">{{ stats.total_spent|inr }}</p>
+            </div>
+            <div class="stat-tile">
+                <p class="stat-label">Transactions</p>
+                <p class="stat-value">{{ stats.transaction_count }}</p>
+            </div>
+            <div class="stat-tile">
+                <p class="stat-label">Top category</p>
+                <p class="stat-value">{{ stats.top_category }}</p>
+            </div>
+        </section>
+
+        <div class="profile-panels">
+
+            <section class="profile-panel" aria-labelledby="txn-heading">
+                <h2 class="panel-title" id="txn-heading">Recent transactions</h2>
+                {% if transactions %}
+                <div class="table-scroll">
+                    <table class="txn-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Description</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="amount">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in transactions %}
+                            <tr>
+                                <td class="txn-date">{{ t.date|short_date }}</td>
+                                <td>{{ t.description }}</td>
+                                <td><span class="badge badge-{{ t.category|lower }}">{{ t.category }}</span></td>
+                                <td class="amount">{{ t.amount|inr }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <p class="empty-title">No expenses yet</p>
+                    <p class="empty-text">Add your first expense to start seeing where your money goes.</p>
+                    <a href="{{ url_for('add_expense') }}" class="btn-ghost">Add an expense</a>
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="profile-panel" aria-labelledby="category-heading">
+                <h2 class="panel-title" id="category-heading">Spending by category</h2>
+                {% if categories %}
+                <ul class="category-list">
+                    {% for c in categories %}
+                    <li class="category-row">
+                        <div class="category-head">
+                            <span class="category-name">{{ c.name }}</span>
+                            <span class="category-amount">{{ c.amount|inr }}</span>
+                        </div>
+                        <div class="category-track">
+                            <progress class="category-bar" value="{{ c.percent }}" max="100"
+                                      aria-label="{{ c.name }}: {{ c.percent }}% of spending">{{ c.percent }}%</progress>
+                            <span class="category-percent">{{ c.percent }}%</span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-text">Your category breakdown will appear here once you add expenses.</p>
+                {% endif %}
+            </section>
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}
