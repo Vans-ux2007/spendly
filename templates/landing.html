@@ -6,6 +6,11 @@
 
 <section class="hero">
     <div class="hero-inner">
+        {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+        <div class="flash-message" role="status">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
         <div class="hero-badge">Free to use · No credit card needed</div>
         <h1 class="hero-title">
             Track every rupee.<br>

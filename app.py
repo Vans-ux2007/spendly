@@ -1,11 +1,18 @@
 import os
 
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, session
 
-from database.db import get_db, init_db, seed_db, get_user_by_email, create_user
+from database.db import (
+    get_db,
+    init_db,
+    seed_db,
+    get_user_by_email,
+    create_user,
+    verify_user,
+)
 
 app = Flask(__name__)
-# Needed for flash(). The fallback is for local development only.
+# Signs the session cookie (sign-in and flash). The fallback is for local development only.
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-insecure-key")
 
 with app.app_context():
@@ -25,6 +32,9 @@ def landing():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if session.get("user_id"):
+        flash("You're already signed in — log out to create another account.", "info")
+        return redirect(url_for("landing"))
     if request.method == "GET":
         return render_template("register.html")
 
@@ -57,9 +67,36 @@ def register():
     return redirect(url_for("login"))
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if session.get("user_id"):
+        flash("You're already signed in.", "info")
+        return redirect(url_for("landing"))
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "").strip()  # register() strips it too
+    user = verify_user(email, password)
+    if user is None:
+        return (
+            render_template(
+                "login.html", error="Invalid email or password.", email=email
+            ),
+            401,
+        )
+
+    session.clear()  # avoid session fixation
+    session["user_id"] = user["id"]
+    session["user_name"] = user["name"]
+    return redirect(url_for("landing"))
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    flash("You've been signed out.", "success")
+    return redirect(url_for("login"))
 
 
 @app.route("/terms")
@@ -75,11 +112,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/logout")
-def logout():
-    return "Logout — coming in Step 3"
 
 
 @app.route("/profile")
