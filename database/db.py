@@ -145,3 +145,25 @@ def verify_user(email, password):
     if user is None or not check_password_hash(user["password_hash"], password):
         return None
     return user
+
+
+def get_expenses_by_user(user_id, start_date, end_date):
+    """Return this user's expenses dated start_date..end_date, newest first.
+
+    Both dates are inclusive "YYYY-MM-DD" strings; dates are stored as ISO
+    text, so comparing them as text compares them as dates. Each dict has id,
+    date, description, category and amount. Rows that share a date are
+    ordered by id, so the most recently added comes first. Returns [] if the
+    user has no expenses in the range.
+    """
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            "SELECT id, date, description, category, amount "
+            "FROM expenses WHERE user_id = ? AND date BETWEEN ? AND ? "
+            "ORDER BY date DESC, id DESC",
+            (user_id, start_date, end_date),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()

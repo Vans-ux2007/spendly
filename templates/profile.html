@@ -18,6 +18,14 @@
             </div>
         </section>
 
+        <nav class="period-filter" aria-label="Time period">
+            {% for p in periods %}
+            <a href="{{ url_for('profile', period=p.key) }}"
+               class="period-filter-link{% if p.key == period.key %} period-filter-link--active{% endif %}"
+               {% if p.key == period.key %}aria-current="page"{% endif %}>{{ p.label }}</a>
+            {% endfor %}
+        </nav>
+
         <section class="profile-stats" aria-labelledby="stats-heading">
             <h2 class="visually-hidden" id="stats-heading">Summary</h2>
             <div class="stat-tile stat-tile--primary">
@@ -53,7 +61,7 @@
                             {% for t in transactions %}
                             <tr>
                                 <td class="txn-date">{{ t.date|short_date }}</td>
-                                <td>{{ t.description }}</td>
+                                <td>{{ t.description or '—' }}</td>
                                 <td><span class="badge badge-{{ t.category|lower }}">{{ t.category }}</span></td>
                                 <td class="amount">{{ t.amount|inr }}</td>
                             </tr>
@@ -63,8 +71,8 @@
                 </div>
                 {% else %}
                 <div class="empty-state">
-                    <p class="empty-title">No expenses yet</p>
-                    <p class="empty-text">Add your first expense to start seeing where your money goes.</p>
+                    <p class="empty-title">No expenses {{ period.phrase }}</p>
+                    <p class="empty-text">Pick another period above, or add an expense to see where your money goes.</p>
                     <a href="{{ url_for('add_expense') }}" class="btn-ghost">Add an expense</a>
                 </div>
                 {% endif %}
@@ -81,7 +89,7 @@
                             <span class="category-amount">{{ c.amount|inr }}</span>
                         </div>
                         <div class="category-track">
-                            <progress class="category-bar" value="{{ c.percent }}" max="100"
+                            <progress class="category-bar category-bar--{{ c.name|lower }}" value="{{ c.percent }}" max="100"
                                       aria-label="{{ c.name }}: {{ c.percent }}% of spending">{{ c.percent }}%</progress>
                             <span class="category-percent">{{ c.percent }}%</span>
                         </div>
@@ -89,7 +97,7 @@
                     {% endfor %}
                 </ul>
                 {% else %}
-                <p class="empty-text">Your category breakdown will appear here once you add expenses.</p>
+                <p class="empty-text">No spending to break down {{ period.phrase }}.</p>
                 {% endif %}
             </section>
 

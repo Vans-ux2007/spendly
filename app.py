@@ -1,14 +1,14 @@
 import os
-from datetime import date
+from datetime import date, timedelta
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 
 from database.db import (
-    get_db,
     init_db,
     seed_db,
     get_user_by_email,
     get_user_by_id,
+    get_expenses_by_user,
     create_user,
     verify_user,
 )
@@ -23,59 +23,27 @@ with app.app_context():
 
 
 # ------------------------------------------------------------------ #
-# Sample data (Step 4 only; replaced by DB queries later)             #
+# Profile helpers                                                     #
 # ------------------------------------------------------------------ #
 
-SAMPLE_TRANSACTIONS = [
-    {
-        "date": "2026-12-10",
-        "description": "Lunch with friends",
-        "category": "Food",
-        "amount": 240.00,
-    },
-    {
-        "date": "2026-12-09",
-        "description": "Gift wrap",
-        "category": "Other",
-        "amount": 100.00,
-    },
-    {
-        "date": "2026-12-07",
-        "description": "T-shirt",
-        "category": "Shopping",
-        "amount": 1299.00,
-    },
-    {
-        "date": "2026-12-05",
-        "description": "Movie tickets",
-        "category": "Entertainment",
-        "amount": 649.00,
-    },
-    {
-        "date": "2026-12-04",
-        "description": "Pharmacy",
-        "category": "Health",
-        "amount": 499.00,
-    },
-    {
-        "date": "2026-12-03",
-        "description": "Metro card recharge",
-        "category": "Transport",
-        "amount": 150.00,
-    },
-    {
-        "date": "2026-12-02",
-        "description": "Groceries",
-        "category": "Food",
-        "amount": 320.50,
-    },
-    {
-        "date": "2026-12-01",
-        "description": "Electricity bill",
-        "category": "Bills",
-        "amount": 1850.00,
-    },
-]
+# The "Recent transactions" table shows at most this many rows.
+RECENT_TRANSACTIONS_LIMIT = 10
+
+# Period filter options, in display order. Each is a rolling window ending
+# today: days_back is how many days before today it also includes.
+PERIODS = {
+    "today": {"label": "Today", "days_back": 0, "phrase": "today"},
+    "week": {"label": "Last week", "days_back": 6, "phrase": "in the last 7 days"},
+    "month": {"label": "Last month", "days_back": 29, "phrase": "in the last 30 days"},
+}
+DEFAULT_PERIOD = "today"
+
+
+def get_period_range(period, today=None):
+    """Return the (start, end) ISO dates for a PERIODS key, both inclusive."""
+    end = today or date.today()
+    start = end - timedelta(days=PERIODS[period]["days_back"])
+    return start.isoformat(), end.isoformat()
 
 
 def get_initials(name):
@@ -107,12 +75,16 @@ def summarise_categories(transactions):
     return categories
 
 
-def build_profile_context(user, transactions=SAMPLE_TRANSACTIONS):
+def build_profile_context(user, expenses, period):
     """Return the template variables for profile.html.
 
-    `user` is the signed-in users row; the transactions are still sample data.
+    `user` is the signed-in user's row. `expenses` is all of that user's
+    expenses in the selected `period` (a PERIODS key), newest first (from
+    get_expenses_by_user). The stats and the category breakdown cover every
+    one of them; the "Recent transactions" table gets only the newest
+    RECENT_TRANSACTIONS_LIMIT.
     """
-    categories = summarise_categories(transactions)
+    categories = summarise_categories(expenses)
     return {
         "user": {
             "name": user["name"],
@@ -122,12 +94,16 @@ def build_profile_context(user, transactions=SAMPLE_TRANSACTIONS):
             "initials": get_initials(user["name"]),
         },
         "stats": {
-            "total_spent": sum(txn["amount"] for txn in transactions),
-            "transaction_count": len(transactions),
+            "total_spent": sum(expense["amount"] for expense in expenses),
+            "transaction_count": len(expenses),
             "top_category": categories[0]["name"] if categories else "—",
         },
-        "transactions": transactions,
+        "transactions": expenses[:RECENT_TRANSACTIONS_LIMIT],
         "categories": categories,
+        "period": {"key": period, **PERIODS[period]},
+        "periods": [
+            {"key": key, "label": option["label"]} for key, option in PERIODS.items()
+        ],
     }
 
 
@@ -262,7 +238,13 @@ def profile():
         session.clear()
         flash("Please sign in to view your profile.", "info")
         return redirect(url_for("login"))
-    return render_template("profile.html", **build_profile_context(user))
+    period = request.args.get("period", DEFAULT_PERIOD)
+    if period not in PERIODS:
+        period = DEFAULT_PERIOD
+    start_date, end_date = get_period_range(period)
+    expenses = get_expenses_by_user(user["id"], start_date, end_date)
+    context = build_profile_context(user, expenses, period)
+    return render_template("profile.html", **context)
 
 
 # ------------------------------------------------------------------ #
