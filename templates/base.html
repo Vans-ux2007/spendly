@@ -20,7 +20,7 @@
             </a>
             <div class="nav-links">
                 {% if session.user_id %}
-                <span class="nav-greeting">Hi, {{ session.user_name }}</span>
+                <a href="{{ url_for('profile') }}" class="nav-greeting">Hi, {{ session.user_name }}</a>
                 <a href="{{ url_for('logout') }}" class="nav-cta">Log out</a>
                 {% else %}
                 <a href="{{ url_for('login') }}">Sign in</a>
