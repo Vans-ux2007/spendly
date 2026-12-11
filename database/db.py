@@ -2,7 +2,7 @@ import os
 import sqlite3
 from datetime import date
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(PROJECT_ROOT, "spendly.db")
@@ -126,3 +126,13 @@ def create_user(name, email, password):
         raise ValueError("An account with this email already exists.") from None
     finally:
         conn.close()
+
+
+def verify_user(email, password):
+    """Return the users row if email and password match, else None."""
+    if not email or not password:
+        return None
+    user = get_user_by_email(email)
+    if user is None or not check_password_hash(user["password_hash"], password):
+        return None
+    return user
