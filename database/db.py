@@ -226,3 +226,21 @@ def update_expense(
         return cursor.rowcount > 0
     finally:
         conn.close()
+
+
+def remove_expense(expense_id, user_id):
+    """Permanently delete this user's expense and return True if a row was deleted.
+
+    Returns False when no expense matches both the id and the user, so another
+    user's expense is never deleted.
+    """
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+    finally:
+        conn.close()

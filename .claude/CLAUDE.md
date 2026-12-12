@@ -25,11 +25,12 @@ expense-tracker/
 ├── app.py                  # Flask app: routes, template filters (inr, short_date), entry point
 ├── database/
 │   ├── __init__.py         # makes database/ a Python package
-│   └── db.py               # SQLite helpers: get_db, init_db, seed_db, user lookup/create/verify, expense list/create/get-by-id/update, CATEGORIES
+│   └── db.py               # SQLite helpers: get_db, init_db, seed_db, user lookup/create/verify, expense list/create/get-by-id/update/remove, CATEGORIES
 ├── templates/              # Jinja2 HTML pages
 │   ├── _expense_form.html  # form shared by the add and edit pages (included, not extended)
 │   ├── add_expense.html    # add-expense form at /expenses/add (login required)
 │   ├── base.html           # shared layout: fonts, CSS, JS, page blocks
+│   ├── delete_expense.html # delete confirmation page at /expenses/<id>/delete (login required)
 │   ├── edit_expense.html   # edit-expense form at /expenses/<id>/edit (login required)
 │   ├── landing.html        # home page at /
 │   ├── login.html          # sign-in form at /login
@@ -83,7 +84,7 @@ before implementing any new feature.
 | `GET /privacy` | Implemented — renders `privacy.html` (placeholder legal text) |
 | `GET/POST /expenses/add` | Implemented — add-expense form; POST validates (400 with an inline error if invalid; a blank date means today), saves the expense for the signed-in user, redirects to `/profile?start=<date>`, login required |
 | `GET/POST /expenses/<id>/edit` | Implemented — edit form pre-filled with the expense; POST validates like add (400 with an inline error if invalid), updates it, redirects to `/profile?start=<date>`; 404 if the expense is missing or not the signed-in user's, login required |
-| `GET /expenses/<id>/delete` | Stub — Step 9 |
+| `GET/POST /expenses/<id>/delete` | Implemented — GET shows a confirmation page and never deletes; POST deletes the expense; delete and Cancel both return to the profile view passed along as `?period=` or `?start=&end=` (without a valid one, `/profile?start=<date>`); 404 if the expense is missing or not the signed-in user's, login required |
 
 **Do not implement a stub route unless the active task explicitly targets that step.**
 

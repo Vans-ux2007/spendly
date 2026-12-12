@@ -24,6 +24,7 @@ from database.db import (
     create_expense,
     create_user,
     get_expense_by_id,
+    remove_expense,
     update_expense,
     verify_user,
 )
@@ -145,6 +146,24 @@ def resolve_date_filter(args, today=None):
     return custom_period(start, end), None
 
 
+def profile_view_args(period):
+    """Return the profile query args that show this resolved period again."""
+    if period["key"] == "custom":
+        return {"start": period["start"], "end": period["end"]}
+    return {"period": period["key"]}
+
+
+def requested_view_args(args):
+    """Return the profile view named in a query string, as clean query args.
+
+    Returns {} if the query string names no view or its dates are invalid.
+    """
+    if not any(args.get(name, "").strip() for name in ("period", "start", "end")):
+        return {}
+    period, error = resolve_date_filter(args)
+    return {} if error else profile_view_args(period)
+
+
 def get_initials(name):
     """Return up to two upper-case initials from a name, or "?" if empty."""
     parts = name.split()[:2]
@@ -201,6 +220,7 @@ def build_profile_context(user, expenses, period):
         "transactions": expenses[:RECENT_TRANSACTIONS_LIMIT],
         "categories": categories,
         "period": period,
+        "view_args": profile_view_args(period),
         "periods": [
             {"key": key, "label": option["label"]} for key, option in PERIODS.items()
         ],
@@ -521,14 +541,43 @@ def edit_expense(id):
     ), (400 if error else 200)
 
 
-# ------------------------------------------------------------------ #
-# Placeholder routes — students will implement these                  #
-# ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["GET", "POST"])
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    if not session.get("user_id"):
+        flash("Please sign in to delete an expense.", "info")
+        return redirect(url_for("login"))
+    user = get_user_by_id(session["user_id"])
+    if user is None:
+        # The account behind this session no longer exists.
+        session.clear()
+        flash("Please sign in to delete an expense.", "info")
+        return redirect(url_for("login"))
+
+    # A missing expense and another user's expense look the same: 404.
+    expense = get_expense_by_id(id, user["id"])
+    if expense is None:
+        abort(404)
+
+    # Go back to the view the user came from (e.g. last month). Without one,
+    # show the day the expense was on.
+    view_args = requested_view_args(request.args)
+    return_url = url_for("profile", **(view_args or {"start": expense["date"]}))
+
+    # Only a POST deletes. A GET just asks for confirmation, so a prefetch or
+    # a link on another site can't remove anything.
+    if request.method == "POST":
+        if not remove_expense(id, user["id"]):
+            abort(404)
+        flash("Expense deleted.", "success")
+        return redirect(return_url)
+
+    return render_template(
+        "delete_expense.html",
+        expense=expense,
+        expense_id=id,
+        view_args=view_args,
+        return_url=return_url,
+    )
 
 
 if __name__ == "__main__":
