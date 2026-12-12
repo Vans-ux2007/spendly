@@ -332,6 +332,19 @@ def profile():
     )
 
 
+@app.route("/analytics")
+def analytics():
+    if not session.get("user_id"):
+        flash("Please sign in to view analytics.", "info")
+        return redirect(url_for("login"))
+    if get_user_by_id(session["user_id"]) is None:
+        # The account behind this session no longer exists.
+        session.clear()
+        flash("Please sign in to view analytics.", "info")
+        return redirect(url_for("login"))
+    return render_template("analytics.html")
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
