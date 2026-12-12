@@ -847,8 +847,10 @@ html.modal-open { overflow: hidden; }
     margin-bottom: 1.25rem;
 }
 
-/* Transactions table */
+/* Transactions table. position: relative keeps the visually hidden "Actions"
+   header inside the scroll area, so it can't widen the whole page on mobile. */
 .table-scroll {
+    position: relative;
     overflow-x: auto;
     margin: 0 -0.5rem;
 }
@@ -1255,9 +1257,11 @@ html.modal-open { overflow: hidden; }
 
 .txn-table .txn-actions { text-align: right; }
 
-.txn-edit {
+.txn-edit,
+.txn-delete {
     display: inline-flex;
     align-items: center;
+    vertical-align: middle;
     min-height: 40px;
     padding: 0 0.75rem;
     border-radius: var(--radius-sm);
@@ -1268,10 +1272,67 @@ html.modal-open { overflow: hidden; }
 
 .txn-edit:hover { background: var(--accent-2-light); }
 
-.txn-edit:focus-visible {
+.txn-edit:focus-visible,
+.txn-delete:focus-visible {
     outline: 2px solid var(--accent-2);
     outline-offset: 2px;
 }
+
+/* ------------------------------------------------------------------ */
+/* Delete expense                                                      */
+/* ------------------------------------------------------------------ */
+
+/* Icon only, so a fixed width keeps the tap target square. */
+.txn-delete {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    color: var(--danger);
+}
+
+.txn-delete:hover { background: var(--danger-light); }
+
+.delete-question {
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 1rem;
+}
+
+.expense-summary {
+    border-top: 1px solid var(--border-soft);
+    margin-bottom: 1rem;
+}
+
+.expense-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 0.9rem;
+}
+
+.expense-summary dt { color: var(--ink-muted); }
+
+/* min-width lets a long description with no spaces wrap inside the card. */
+.expense-summary dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.delete-warning {
+    font-size: 0.9rem;
+    color: var(--danger);
+    margin-bottom: 0.5rem;
+}
+
+/* The hover rule keeps the red, which .btn-submit:hover would turn green. */
+.btn-submit--danger,
+.btn-submit--danger:hover { background: var(--danger); }
+.btn-submit--danger:hover { opacity: 0.85; }
 
 /* ------------------------------------------------------------------ */
 /* Responsive                                                          */

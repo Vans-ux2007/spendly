@@ -457,7 +457,7 @@ def test_cancel_link_returns_to_profile_without_saving(logged_in_client, expense
 
 
 def test_edit_page_has_no_delete_link(logged_in_client, expense):
-    """Step 9 is out of scope: the edit page offers no delete link."""
+    """Deleting starts from the profile page: the edit page offers no delete link."""
     page = read(logged_in_client.get(edit_url(expense["id"])))
 
     assert page.anchors_matching(r"/expenses/\d+/delete") == []
@@ -1301,14 +1301,20 @@ def test_profile_has_an_actions_column_header_with_an_accessible_label(
     assert "Actions" in page.tokens
 
 
-def test_profile_has_no_delete_link(logged_in_client, user, add_expense):
-    """Done: there is no Delete link on the profile page (that is Step 9)."""
-    add_expense(user["id"], 10.0, "Food", today_iso(), "Lunch")
+def test_profile_has_one_delete_link_per_row(logged_in_client, user, add_expense):
+    """Step 9 added one Delete link per row, beside the Edit link."""
+    ids = [
+        add_expense(user["id"], 10.0 + n, "Food", today_iso(), f"Item {n}")
+        for n in range(3)
+    ]
 
-    page = read(logged_in_client.get(PROFILE_URL))
+    links = read(logged_in_client.get(PROFILE_URL)).anchors_matching(
+        r"/expenses/\d+/delete"
+    )
 
-    assert page.anchors_matching(r"/expenses/\d+/delete") == []
-    assert [e for e in page.elements if e.tag == "a" and "Delete" in e.text] == []
+    assert sorted(urlsplit(a.attrs["href"]).path for a in links) == sorted(
+        f"/expenses/{i}/delete" for i in ids
+    )
 
 
 def test_profile_edit_link_opens_the_prefilled_form(
@@ -1337,7 +1343,7 @@ def test_profile_without_transactions_has_no_edit_links(logged_in_client):
 
 
 # ------------------------------------------------------------------ #
-# Add page and Step 9 stub are unaffected                             #
+# Add page is unaffected                                              #
 # ------------------------------------------------------------------ #
 
 
@@ -1394,15 +1400,6 @@ def test_add_page_validation_error_still_gives_400_with_the_message(logged_in_cl
     assert response.status_code == 400
     assert read(response).error_texts() == [AMOUNT_FORMAT_ERROR]
     assert fetch_expenses() == []
-
-
-def test_delete_route_is_still_the_step_9_stub(client, expense):
-    """Done: /expenses/<id>/delete is still the Step 9 stub and deletes nothing."""
-    response = client.get(f"/expenses/{expense['id']}/delete")
-
-    assert response.status_code == 200
-    assert "coming in Step 9" in response.get_data(as_text=True)
-    assert len(fetch_expenses()) == 1
 
 
 def test_edit_route_is_no_longer_the_step_8_stub(logged_in_client, expense):

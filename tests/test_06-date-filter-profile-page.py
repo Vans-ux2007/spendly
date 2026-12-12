@@ -1008,21 +1008,8 @@ def test_session_for_deleted_user_redirects_to_login(client, demo_expenses):
 
 
 # ------------------------------------------------------------------ #
-# Out-of-scope routes stay stubs; no SQL in app.py                    #
+# No SQL in app.py                                                    #
 # ------------------------------------------------------------------ #
-
-
-@pytest.mark.parametrize(
-    "path, step",
-    [
-        ("/expenses/1/delete", "Step 9"),
-    ],
-)
-def test_expense_routes_are_still_stubs(client, path, step):
-    response = client.get(path)
-
-    assert response.status_code == 200
-    assert f"coming in {step}" in response.get_data(as_text=True)
 
 
 def test_app_py_contains_no_sql_select():
