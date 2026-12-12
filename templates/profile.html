@@ -7,6 +7,12 @@
 <section class="profile-section">
     <div class="profile-container">
 
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="{{ 'auth-success' if category == 'success' else 'auth-error' }} profile-flash" role="status">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
+
         <section class="profile-card" aria-labelledby="profile-name">
             <div class="profile-avatar" aria-hidden="true">{{ user.initials }}</div>
             <div class="profile-identity">
@@ -68,7 +74,12 @@
         <div class="profile-panels">
 
             <section class="profile-panel" aria-labelledby="txn-heading">
-                <h2 class="panel-title" id="txn-heading">Recent transactions</h2>
+                <div class="panel-head">
+                    <h2 class="panel-title" id="txn-heading">Recent transactions</h2>
+                    {% if transactions %}
+                    <a href="{{ url_for('add_expense') }}" class="btn-ghost panel-action">Add expense</a>
+                    {% endif %}
+                </div>
                 {% if transactions %}
                 <div class="table-scroll">
                     <table class="txn-table">

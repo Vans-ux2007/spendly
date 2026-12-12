@@ -1,15 +1,18 @@
 import os
 import re
 from datetime import date, timedelta
+from decimal import Decimal
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 
 from database.db import (
+    CATEGORIES,
     init_db,
     seed_db,
     get_user_by_email,
     get_user_by_id,
     get_expenses_by_user,
+    create_expense,
     create_user,
     verify_user,
 )
@@ -225,6 +228,67 @@ def short_date_filter(iso_date):
 
 
 # ------------------------------------------------------------------ #
+# Expense form helpers                                                #
+# ------------------------------------------------------------------ #
+
+MAX_EXPENSE_AMOUNT = 10000000  # rupees (1 crore)
+MAX_DESCRIPTION_LENGTH = 200
+
+# Plain ASCII digits with up to 2 decimals. Decimal and float alone are too
+# lenient: they also accept "nan", "inf" and "1e5".
+AMOUNT_PATTERN = re.compile(r"[0-9]+(\.[0-9]{1,2})?")
+
+AMOUNT_FORMAT_ERROR = "Enter an amount such as 250 or 250.50."
+AMOUNT_RANGE_ERROR = (
+    "Amount must be more than ₹0 and at most "
+    f"{format_inr(MAX_EXPENSE_AMOUNT).removesuffix('.00')}."
+)
+CATEGORY_ERROR = "Choose a category from the list."
+EXPENSE_DATE_FORMAT_ERROR = "Enter the date as YYYY-MM-DD."
+FUTURE_DATE_ERROR = "Date can't be in the future."
+DESCRIPTION_LENGTH_ERROR = (
+    f"Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer."
+)
+
+
+def validate_expense_form(form, today=None):
+    """Check a submitted expense form. Returns (expense, error).
+
+    When valid, `expense` is a dict with amount, category, date (ISO string)
+    and description (None if blank), and `error` is None. Otherwise `expense`
+    is None and `error` is the message for the first problem found. A blank
+    date means today.
+    """
+    today = today or date.today()
+    raw_amount = form.get("amount", "").strip()
+    category = form.get("category", "").strip()
+    raw_date = form.get("date", "").strip()
+    description = form.get("description", "").strip()
+
+    if not AMOUNT_PATTERN.fullmatch(raw_amount):
+        return None, AMOUNT_FORMAT_ERROR
+    amount = Decimal(raw_amount)
+    if not 0 < amount <= MAX_EXPENSE_AMOUNT:
+        return None, AMOUNT_RANGE_ERROR
+    if category not in CATEGORIES:
+        return None, CATEGORY_ERROR
+    expense_date = parse_iso_date(raw_date) if raw_date else today
+    if expense_date is None:
+        return None, EXPENSE_DATE_FORMAT_ERROR
+    if expense_date > today:
+        return None, FUTURE_DATE_ERROR
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return None, DESCRIPTION_LENGTH_ERROR
+
+    return {
+        "amount": float(amount),
+        "category": category,
+        "date": expense_date.isoformat(),
+        "description": description or None,
+    }, None
+
+
+# ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
 
@@ -345,14 +409,50 @@ def analytics():
     return render_template("analytics.html")
 
 
+@app.route("/expenses/add", methods=["GET", "POST"])
+def add_expense():
+    if not session.get("user_id"):
+        flash("Please sign in to add an expense.", "info")
+        return redirect(url_for("login"))
+    user = get_user_by_id(session["user_id"])
+    if user is None:
+        # The account behind this session no longer exists.
+        session.clear()
+        flash("Please sign in to add an expense.", "info")
+        return redirect(url_for("login"))
+
+    today = date.today()
+    form = {"date": today.isoformat()}
+    error = None
+    if request.method == "POST":
+        form = request.form
+        expense, error = validate_expense_form(form, today)
+        if expense is not None:
+            create_expense(
+                user["id"],
+                expense["amount"],
+                expense["category"],
+                expense["date"],
+                expense["description"],
+            )
+            flash("Expense added.", "success")
+            # Show the day it was added to, so a backdated expense is in view.
+            return redirect(url_for("profile", start=expense["date"]))
+
+    return render_template(
+        "add_expense.html",
+        error=error,
+        form=form,
+        categories=CATEGORIES,
+        today=today.isoformat(),
+        max_amount=MAX_EXPENSE_AMOUNT,
+        max_description=MAX_DESCRIPTION_LENGTH,
+    ), (400 if error else 200)
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/add")
-def add_expense():
-    return "Add expense — coming in Step 7"
 
 
 @app.route("/expenses/<int:id>/edit")

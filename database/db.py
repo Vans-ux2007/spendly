@@ -167,3 +167,22 @@ def get_expenses_by_user(user_id, start_date, end_date):
         return [dict(row) for row in rows]
     finally:
         conn.close()
+
+
+def create_expense(user_id, amount, category, expense_date, description=None):
+    """Insert an expense for this user and return the new id.
+
+    `expense_date` is a "YYYY-MM-DD" string. The table has no CHECK
+    constraints, so callers must validate the values first.
+    """
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, expense_date, description),
+        )
+        conn.commit()
+        return cursor.lastrowid
+    finally:
+        conn.close()

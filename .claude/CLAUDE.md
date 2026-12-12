@@ -25,8 +25,9 @@ expense-tracker/
 ├── app.py                  # Flask app: routes, template filters (inr, short_date), entry point
 ├── database/
 │   ├── __init__.py         # makes database/ a Python package
-│   └── db.py               # SQLite helpers: get_db, init_db, seed_db, user lookup/create/verify, CATEGORIES
+│   └── db.py               # SQLite helpers: get_db, init_db, seed_db, user lookup/create/verify, expense list/create, CATEGORIES
 ├── templates/              # Jinja2 HTML pages
+│   ├── add_expense.html    # add-expense form at /expenses/add (login required)
 │   ├── base.html           # shared layout: fonts, CSS, JS, page blocks
 │   ├── landing.html        # home page at /
 │   ├── login.html          # sign-in form at /login
@@ -78,7 +79,7 @@ before implementing any new feature.
 | `GET /profile` | Implemented — renders `profile.html` with the signed-in user's details and their real expenses for `?period=today|week|month` (default today; stats cover the whole period, table shows the 10 most recent), or for a custom `?start=YYYY-MM-DD&end=YYYY-MM-DD` range (overrides `period`; a single date shows just that day; invalid dates give a 400 with an inline error and fall back to today), login required |
 | `GET /terms` | Implemented — renders `terms.html` (placeholder legal text) |
 | `GET /privacy` | Implemented — renders `privacy.html` (placeholder legal text) |
-| `GET /expenses/add` | Stub — Step 7 |
+| `GET/POST /expenses/add` | Implemented — add-expense form; POST validates (400 with an inline error if invalid; a blank date means today), saves the expense for the signed-in user, redirects to `/profile?start=<date>`, login required |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
 
