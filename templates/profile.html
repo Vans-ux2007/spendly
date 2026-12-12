@@ -89,6 +89,7 @@
                                 <th scope="col">Description</th>
                                 <th scope="col">Category</th>
                                 <th scope="col" class="amount">Amount</th>
+                                <th scope="col" class="txn-actions"><span class="visually-hidden">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -98,6 +99,10 @@
                                 <td>{{ t.description or '—' }}</td>
                                 <td><span class="badge badge-{{ t.category|lower }}">{{ t.category }}</span></td>
                                 <td class="amount">{{ t.amount|inr }}</td>
+                                <td class="txn-actions">
+                                    <a href="{{ url_for('edit_expense', id=t.id) }}" class="txn-edit"
+                                       aria-label="Edit expense: {{ t.description or t.category }}">Edit</a>
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>

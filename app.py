@@ -3,7 +3,16 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 from database.db import (
     CATEGORIES,
@@ -14,6 +23,8 @@ from database.db import (
     get_expenses_by_user,
     create_expense,
     create_user,
+    get_expense_by_id,
+    update_expense,
     verify_user,
 )
 
@@ -288,6 +299,16 @@ def validate_expense_form(form, today=None):
     }, None
 
 
+def expense_to_form(expense):
+    """Turn a stored expense dict into the values the expense form shows."""
+    return {
+        "amount": f"{expense['amount']:.2f}",
+        "category": expense["category"],
+        "date": expense["date"],
+        "description": expense["description"] or "",
+    }
+
+
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
@@ -450,14 +471,59 @@ def add_expense():
     ), (400 if error else 200)
 
 
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
+def edit_expense(id):
+    if not session.get("user_id"):
+        flash("Please sign in to edit an expense.", "info")
+        return redirect(url_for("login"))
+    user = get_user_by_id(session["user_id"])
+    if user is None:
+        # The account behind this session no longer exists.
+        session.clear()
+        flash("Please sign in to edit an expense.", "info")
+        return redirect(url_for("login"))
+
+    # A missing expense and another user's expense look the same: 404.
+    expense = get_expense_by_id(id, user["id"])
+    if expense is None:
+        abort(404)
+
+    today = date.today()
+    form = expense_to_form(expense)
+    error = None
+    if request.method == "POST":
+        form = request.form
+        new_values, error = validate_expense_form(form, today)
+        if new_values is not None:
+            updated = update_expense(
+                id,
+                user["id"],
+                new_values["amount"],
+                new_values["category"],
+                new_values["date"],
+                new_values["description"],
+            )
+            if not updated:
+                abort(404)
+            flash("Expense updated.", "success")
+            # Show the day it now belongs to, so a changed date is in view.
+            return redirect(url_for("profile", start=new_values["date"]))
+
+    return render_template(
+        "edit_expense.html",
+        error=error,
+        form=form,
+        expense_id=id,
+        categories=CATEGORIES,
+        today=today.isoformat(),
+        max_amount=MAX_EXPENSE_AMOUNT,
+        max_description=MAX_DESCRIPTION_LENGTH,
+    ), (400 if error else 200)
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/<int:id>/edit")
-def edit_expense(id):
-    return "Edit expense — coming in Step 8"
 
 
 @app.route("/expenses/<int:id>/delete")

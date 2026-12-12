@@ -1015,7 +1015,6 @@ def test_session_for_deleted_user_redirects_to_login(client, demo_expenses):
 @pytest.mark.parametrize(
     "path, step",
     [
-        ("/expenses/1/edit", "Step 8"),
         ("/expenses/1/delete", "Step 9"),
     ],
 )

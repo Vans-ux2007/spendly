@@ -186,3 +186,43 @@ def create_expense(user_id, amount, category, expense_date, description=None):
         return cursor.lastrowid
     finally:
         conn.close()
+
+
+def get_expense_by_id(expense_id, user_id):
+    """Return this user's expense as a dict, or None.
+
+    The dict has id, amount, category, date and description. The query also
+    filters on user_id, so another user's expense is never returned.
+    """
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT id, amount, category, date, description "
+            "FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def update_expense(
+    expense_id, user_id, amount, category, expense_date, description=None
+):
+    """Update this user's expense and return True if a row was changed.
+
+    `expense_date` is a "YYYY-MM-DD" string. Returns False when no expense
+    matches both the id and the user. The table has no CHECK constraints, so
+    callers must validate the values first.
+    """
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, "
+            "description = ? WHERE id = ? AND user_id = ?",
+            (amount, category, expense_date, description, expense_id, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+    finally:
+        conn.close()

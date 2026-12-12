@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Edit expense · Spendly{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+    <div class="auth-container">
+
+        <div class="auth-header">
+            <h1 class="auth-title">Edit expense</h1>
+            <p class="auth-subtitle">Update what you spent and when</p>
+        </div>
+
+        <div class="auth-card">
+            {% set action = url_for('edit_expense', id=expense_id) %}
+            {% set submit_label = 'Save changes' %}
+            {% include "_expense_form.html" %}
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

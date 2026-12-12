@@ -1250,6 +1250,30 @@ html.modal-open { overflow: hidden; }
 }
 
 /* ------------------------------------------------------------------ */
+/* Edit expense                                                        */
+/* ------------------------------------------------------------------ */
+
+.txn-table .txn-actions { text-align: right; }
+
+.txn-edit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-sm);
+    color: var(--accent-2);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.txn-edit:hover { background: var(--accent-2-light); }
+
+.txn-edit:focus-visible {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 
