@@ -1206,6 +1206,50 @@ html.modal-open { overflow: hidden; }
 }
 
 /* ------------------------------------------------------------------ */
+/* Add expense                                                         */
+/* ------------------------------------------------------------------ */
+
+.expense-form .form-input,
+.expense-form .btn-submit { min-height: 40px; }
+
+/* .form-input removes the browser outline, so give keyboard users one back. */
+.expense-form .form-input:focus-visible,
+.expense-form .btn-submit:focus-visible,
+.expense-cancel:focus-visible {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+}
+
+.expense-cancel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin-top: 0.75rem;
+}
+
+/* Profile page: the message shown after saving, and the link to the form. */
+.profile-flash { margin-bottom: 0; }
+
+.panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.panel-head .panel-title { margin-bottom: 0; }
+
+.panel-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 1rem;
+}
+
+/* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 
