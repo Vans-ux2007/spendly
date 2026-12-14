@@ -5,7 +5,10 @@ from datetime import date
 from werkzeug.security import check_password_hash, generate_password_hash
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(PROJECT_ROOT, "spendly.db")
+# DATABASE_PATH lets a deployment keep the file on a persistent volume.
+DB_PATH = os.environ.get("DATABASE_PATH") or os.path.join(PROJECT_ROOT, "spendly.db")
+
+DEMO_EMAIL = "demo@spendly.com"
 
 CATEGORIES = [
     "Food",
@@ -56,8 +59,18 @@ def init_db():
         conn.close()
 
 
+def demo_account_enabled():
+    """Return False if DEMO_ACCOUNT=off is set. Its password is public."""
+    return os.environ.get("DEMO_ACCOUNT", "on").strip().lower() != "off"
+
+
 def seed_db():
-    """Insert a demo user and sample expenses, only if no users exist yet."""
+    """Insert a demo user and sample expenses, only if no users exist yet.
+
+    Does nothing when the demo account is turned off.
+    """
+    if not demo_account_enabled():
+        return
     conn = get_db()
     try:
         user_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
@@ -66,7 +79,7 @@ def seed_db():
 
         cursor = conn.execute(
             "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
-            ("Demo User", "demo@spendly.com", generate_password_hash("demo123")),
+            ("Demo User", DEMO_EMAIL, generate_password_hash("demo123")),
         )
         user_id = cursor.lastrowid
 
@@ -138,8 +151,13 @@ def create_user(name, email, password):
 
 
 def verify_user(email, password):
-    """Return the users row if email and password match, else None."""
+    """Return the users row if email and password match, else None.
+
+    The demo account never matches while it is turned off.
+    """
     if not email or not password:
+        return None
+    if email == DEMO_EMAIL and not demo_account_enabled():
         return None
     user = get_user_by_email(email)
     if user is None or not check_password_hash(user["password_hash"], password):

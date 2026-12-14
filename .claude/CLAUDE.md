@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 source venv/bin/activate          # the venv is already in the repo (Python 3.13); it is gitignored
-pip install -r requirements.txt   # flask, werkzeug, pytest, pytest-flask
+pip install -r requirements.txt   # flask, werkzeug, pytest, pytest-flask, gunicorn (production server)
 python app.py                     # dev server with debug on, at http://localhost:5001 (not 5000)
 pytest                            # run all tests (there are none yet)
 pytest tests/test_x.py::test_name # run a single test
