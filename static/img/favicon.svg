@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The navbar's ◈ mark. An SVG icon can't read style.css, so these repeat
+       its tokens: accent #1a472a, paper #f7f6f3, accent-2 #c17f24. -->
+  <rect width="32" height="32" rx="7" fill="#1a472a"/>
+  <path d="M16 5.5 26.5 16 16 26.5 5.5 16Z" fill="none" stroke="#f7f6f3" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M16 11 21 16 16 21 11 16Z" fill="#c17f24"/>
+</svg>
