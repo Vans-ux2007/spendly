@@ -228,6 +228,177 @@ def build_profile_context(user, expenses, period):
 
 
 # ------------------------------------------------------------------ #
+# Analytics helpers                                                   #
+# ------------------------------------------------------------------ #
+
+# Range options for /analytics, in display order. Each range starts on the
+# first day of a calendar month and ends today.
+ANALYTICS_RANGES = {
+    "3m": {"label": "Last 3 months", "months": 3},
+    "6m": {"label": "Last 6 months", "months": 6},
+    "12m": {"label": "Last 12 months", "months": 12},
+}
+DEFAULT_ANALYTICS_RANGE = "6m"
+
+# The "Largest expenses" table shows at most this many rows.
+LARGEST_EXPENSES_LIMIT = 5
+
+
+def month_start(today, months_back):
+    """Return the first day of the month `months_back` months before today's."""
+    year, month_index = divmod(today.year * 12 + today.month - 1 - months_back, 12)
+    return date(year, month_index + 1, 1)
+
+
+def resolve_analytics_range(key, today=None):
+    """Work out the dates for an ANALYTICS_RANGES key.
+
+    An unknown key becomes the default, so the raw query-string text never
+    reaches the date maths. Returns a dict with key, label, months, days (an
+    int, start and end both counted), the ISO start/end of the range, and the
+    ISO previous_start/previous_end of the equally long period right before it.
+    """
+    if key not in ANALYTICS_RANGES:
+        key = DEFAULT_ANALYTICS_RANGE
+    option = ANALYTICS_RANGES[key]
+    end = today or date.today()
+    start = month_start(end, option["months"] - 1)
+    days = (end - start).days + 1
+    previous_end = start - timedelta(days=1)
+    previous_start = previous_end - timedelta(days=days - 1)
+    return {
+        "key": key,
+        "label": option["label"],
+        "months": option["months"],
+        "days": days,
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "previous_start": previous_start.isoformat(),
+        "previous_end": previous_end.isoformat(),
+    }
+
+
+def build_monthly_trend(expenses, start, end):
+    """Return one dict per calendar month from start to end, zero-filled.
+
+    `start` and `end` are ISO dates. Each dict has label ("Dec 2026"), amount
+    and is_current (True for the month that holds `end`).
+    """
+    first = date.fromisoformat(start)
+    last = date.fromisoformat(end)
+
+    totals = {}
+    for expense in expenses:
+        month_key = expense["date"][:7]  # "YYYY-MM"
+        totals[month_key] = totals.get(month_key, 0) + expense["amount"]
+
+    trend = []
+    current = first.replace(day=1)
+    while current <= last:
+        trend.append(
+            {
+                "label": current.strftime("%b %Y"),
+                "amount": totals.get(current.strftime("%Y-%m"), 0),
+                "is_current": (current.year, current.month) == (last.year, last.month),
+            }
+        )
+        current = month_start(current, -1)
+    return trend
+
+
+def compare_totals(current_total, previous_total, days):
+    """Compare this period's total with the previous period's.
+
+    Returns a dict with direction ("up", "down", "same" or "none"), the
+    absolute change `amount`, whole-number `percent` (None when there is no
+    previous spending to compare with), the two totals and `days`.
+    "none" means the previous total is 0. Totals are rounded to paise first,
+    so floating-point noise never reads as a change.
+    """
+    current_total = round(current_total, 2)
+    previous_total = round(previous_total, 2)
+    change = round(current_total - previous_total, 2)
+
+    if previous_total == 0:
+        direction, percent = "none", None
+    elif change == 0:
+        direction, percent = "same", 0
+    else:
+        direction = "up" if change > 0 else "down"
+        percent = round(abs(change) * 100 / previous_total)
+
+    return {
+        "direction": direction,
+        "amount": abs(change),
+        "percent": percent,
+        "current_total": current_total,
+        "previous_total": previous_total,
+        "days": days,
+    }
+
+
+def compare_categories(current, previous):
+    """Add each category's change against the previous period.
+
+    `current` and `previous` are summarise_categories() results. Returns the
+    current categories (same order) with `change` ("new", "up", "down" or
+    "same") and `change_amount` (absolute, in rupees) added.
+    """
+    previous_amounts = {c["name"]: c["amount"] for c in previous}
+    compared = []
+    for category in current:
+        row = dict(category)
+        if category["name"] not in previous_amounts:
+            row["change"], row["change_amount"] = "new", category["amount"]
+        else:
+            difference = round(
+                category["amount"] - previous_amounts[category["name"]], 2
+            )
+            if difference == 0:
+                row["change"] = "same"
+            else:
+                row["change"] = "up" if difference > 0 else "down"
+            row["change_amount"] = abs(difference)
+        compared.append(row)
+    return compared
+
+
+def build_analytics_context(range_info, expenses, previous_expenses):
+    """Return the template variables for analytics.html.
+
+    `range_info` is the dict from resolve_analytics_range. `expenses` are the
+    user's expenses in that range and `previous_expenses` those in the equally
+    long period before it, both newest first (from get_expenses_by_user).
+    """
+    total = sum(expense["amount"] for expense in expenses)
+    previous_total = sum(expense["amount"] for expense in previous_expenses)
+    # sorted() is stable, so equal amounts keep their newest-first order.
+    by_amount = sorted(expenses, key=lambda expense: expense["amount"], reverse=True)
+    trend = build_monthly_trend(expenses, range_info["start"], range_info["end"])
+
+    return {
+        "range_info": range_info,
+        "ranges": [
+            {"key": key, "label": option["label"]}
+            for key, option in ANALYTICS_RANGES.items()
+        ],
+        "stats": {
+            "total_spent": total,
+            "average_per_day": total / range_info["days"],
+            "transaction_count": len(expenses),
+            "largest": by_amount[0] if by_amount else None,
+        },
+        "comparison": compare_totals(total, previous_total, range_info["days"]),
+        "trend": trend,
+        "trend_max": max((month["amount"] for month in trend), default=0) or 1,
+        "categories": compare_categories(
+            summarise_categories(expenses), summarise_categories(previous_expenses)
+        ),
+        "largest": by_amount[:LARGEST_EXPENSES_LIMIT],
+    }
+
+
+# ------------------------------------------------------------------ #
 # Template filters                                                    #
 # ------------------------------------------------------------------ #
 
@@ -442,12 +613,20 @@ def analytics():
     if not session.get("user_id"):
         flash("Please sign in to view analytics.", "info")
         return redirect(url_for("login"))
-    if get_user_by_id(session["user_id"]) is None:
+    user = get_user_by_id(session["user_id"])
+    if user is None:
         # The account behind this session no longer exists.
         session.clear()
         flash("Please sign in to view analytics.", "info")
         return redirect(url_for("login"))
-    return render_template("analytics.html")
+
+    range_info = resolve_analytics_range(request.args.get("range", ""))
+    expenses = get_expenses_by_user(user["id"], range_info["start"], range_info["end"])
+    previous_expenses = get_expenses_by_user(
+        user["id"], range_info["previous_start"], range_info["previous_end"]
+    )
+    context = build_analytics_context(range_info, expenses, previous_expenses)
+    return render_template("analytics.html", **context)
 
 
 @app.route("/expenses/add", methods=["GET", "POST"])
