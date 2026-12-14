@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 source venv/bin/activate          # the venv is already in the repo (Python 3.13); it is gitignored
 pip install -r requirements.txt   # flask, werkzeug, pytest, pytest-flask, gunicorn (production server)
 python app.py                     # dev server with debug on, at http://localhost:5001 (not 5000)
-pytest                            # run all tests (there are none yet)
+pytest                            # run all tests (tests/test_NN-slug.py, one file per step)
 pytest tests/test_x.py::test_name # run a single test
 ```
 
@@ -22,13 +22,14 @@ There is no linter, build step or JS bundler.
 
 ```text
 expense-tracker/
-├── app.py                  # Flask app: routes, template filters (inr, short_date), entry point
+├── app.py                  # Flask app: routes, profile and analytics helpers, template filters (inr, short_date), entry point
 ├── database/
 │   ├── __init__.py         # makes database/ a Python package
 │   └── db.py               # SQLite helpers: get_db, init_db, seed_db, user lookup/create/verify, expense list/create/get-by-id/update/remove, CATEGORIES
 ├── templates/              # Jinja2 HTML pages
 │   ├── _expense_form.html  # form shared by the add and edit pages (included, not extended)
 │   ├── add_expense.html    # add-expense form at /expenses/add (login required)
+│   ├── analytics.html      # analytics page at /analytics (login required)
 │   ├── base.html           # shared layout: fonts, CSS, JS, page blocks
 │   ├── delete_expense.html # delete confirmation page at /expenses/<id>/delete (login required)
 │   ├── edit_expense.html   # edit-expense form at /expenses/<id>/edit (login required)
@@ -80,6 +81,7 @@ before implementing any new feature.
 | `GET/POST /login` | Implemented — sign-in form; POST verifies credentials, starts a session, redirects to `/profile` |
 | `GET /logout` | Implemented — clears the session, redirects to `/login` |
 | `GET /profile` | Implemented — renders `profile.html` with the signed-in user's details and their real expenses for `?period=today|week|month` (default today; stats cover the whole period, table shows the 10 most recent), or for a custom `?start=YYYY-MM-DD&end=YYYY-MM-DD` range (overrides `period`; a single date shows just that day; invalid dates give a 400 with an inline error and fall back to today), login required |
+| `GET /analytics` | Implemented — renders `analytics.html` with the signed-in user's spending for `?range=3m|6m|12m` (default 6m; calendar months ending today; unknown values fall back to the default, never an error): summary tiles, comparison with the previous equal-length period, monthly trend, category breakdown with change, top 5 expenses. Read-only, login required |
 | `GET /terms` | Implemented — renders `terms.html` (placeholder legal text) |
 | `GET /privacy` | Implemented — renders `privacy.html` (placeholder legal text) |
 | `GET/POST /expenses/add` | Implemented — add-expense form; POST validates (400 with an inline error if invalid; a blank date means today), saves the expense for the signed-in user, redirects to `/profile?start=<date>`, login required |

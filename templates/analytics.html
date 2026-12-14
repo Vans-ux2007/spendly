@@ -4,12 +4,149 @@
 
 {% block content %}
 
-<section class="analytics-section">
-    <div class="analytics-card">
-        <p class="analytics-badge">Coming soon</p>
-        <h1 class="analytics-title">Advanced analytics</h1>
-        <p class="analytics-text">Trends, category breakdowns and period comparisons are on the way. Keep logging expenses and they'll be ready when this launches.</p>
-        <a href="{{ url_for('profile') }}" class="analytics-back">Back to profile</a>
+<section class="profile-section">
+    <div class="profile-container">
+
+        <header class="analytics-header">
+            <h1 class="analytics-title">Analytics</h1>
+            <p class="analytics-subtitle">Trends and comparisons across your spending.</p>
+        </header>
+
+        <div class="profile-filters">
+            <nav class="period-filter" aria-label="Analytics range">
+                {% for r in ranges %}
+                <a href="{{ url_for('analytics', range=r.key) }}"
+                   class="period-filter-link{% if r.key == range_info.key %} period-filter-link--active{% endif %}"
+                   {% if r.key == range_info.key %}aria-current="page"{% endif %}>{{ r.label }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+
+        <p class="date-range-caption">
+            {{ range_info.start|short_date }} to {{ range_info.end|short_date }}
+            · compared with {{ range_info.previous_start|short_date }} to {{ range_info.previous_end|short_date }}
+        </p>
+
+        {% if stats.transaction_count == 0 %}
+        <div class="empty-state">
+            <p class="empty-title">No expenses in the last {{ range_info.months }} months</p>
+            <p class="empty-text">Add an expense and your trends will show up here.</p>
+            <a href="{{ url_for('add_expense') }}" class="btn-ghost">Add an expense</a>
+        </div>
+        {% else %}
+
+        <section class="analytics-stats" aria-labelledby="analytics-stats-heading">
+            <h2 class="visually-hidden" id="analytics-stats-heading">Summary</h2>
+            <div class="stat-tile stat-tile--primary">
+                <p class="stat-label">Total spent</p>
+                <p class="stat-value">{{ stats.total_spent|inr }}</p>
+            </div>
+            <div class="stat-tile">
+                <p class="stat-label">Average per day</p>
+                <p class="stat-value">{{ stats.average_per_day|inr }}</p>
+            </div>
+            <div class="stat-tile">
+                <p class="stat-label">Transactions</p>
+                <p class="stat-value">{{ stats.transaction_count }}</p>
+            </div>
+            <div class="stat-tile">
+                <p class="stat-label">Largest expense</p>
+                <p class="stat-value">{{ stats.largest.amount|inr }}</p>
+                <p class="stat-note">{{ stats.largest.description or stats.largest.category }}</p>
+            </div>
+        </section>
+
+        <section class="profile-panel" aria-labelledby="comparison-heading">
+            <h2 class="panel-title" id="comparison-heading">Compared with the previous {{ comparison.days }} days</h2>
+            <p class="comparison-text">
+                {% if comparison.direction == 'up' %}
+                Up {{ comparison.amount|inr }} ({{ comparison.percent }}%) from the previous {{ comparison.days }} days
+                {% elif comparison.direction == 'down' %}
+                Down {{ comparison.amount|inr }} ({{ comparison.percent }}%) from the previous {{ comparison.days }} days
+                {% elif comparison.direction == 'same' %}
+                No change from the previous {{ comparison.days }} days
+                {% else %}
+                No spending in the previous {{ comparison.days }} days to compare
+                {% endif %}
+            </p>
+            <p class="comparison-detail">
+                This period {{ comparison.current_total|inr }} · Previous {{ comparison.days }} days {{ comparison.previous_total|inr }}
+            </p>
+        </section>
+
+        <div class="analytics-grid">
+            <section class="profile-panel" aria-labelledby="trend-heading">
+                <h2 class="panel-title" id="trend-heading">Monthly trend</h2>
+                <ol class="trend-list">
+                    {% for month in trend %}
+                    <li class="trend-row">
+                        <div class="category-head">
+                            <span class="category-name">{{ month.label }}{% if month.is_current %} <span class="trend-partial">(so far)</span>{% endif %}</span>
+                            <span class="category-amount">{{ month.amount|inr }}</span>
+                        </div>
+                        <div class="category-track">
+                            <progress class="category-bar" value="{{ month.amount }}" max="{{ trend_max }}"
+                                      aria-label="{{ month.label }}: {{ month.amount|inr }}">{{ month.amount|inr }}</progress>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            <section class="profile-panel" aria-labelledby="category-heading">
+                <h2 class="panel-title" id="category-heading">Spending by category</h2>
+                <ul class="category-list">
+                    {% for c in categories %}
+                    <li class="category-row">
+                        <div class="category-head">
+                            <span class="category-name">{{ c.name }}</span>
+                            <span class="category-amount">{{ c.amount|inr }}</span>
+                        </div>
+                        <div class="category-track">
+                            <progress class="category-bar category-bar--{{ c.name|lower }}" value="{{ c.percent }}" max="100"
+                                      aria-label="{{ c.name }}: {{ c.percent }}% of spending">{{ c.percent }}%</progress>
+                            <span class="category-percent">{{ c.percent }}%</span>
+                        </div>
+                        <p class="category-change">
+                            {% if c.change == 'new' %}New this period
+                            {% elif c.change == 'up' %}Up {{ c.change_amount|inr }} from the previous period
+                            {% elif c.change == 'down' %}Down {{ c.change_amount|inr }} from the previous period
+                            {% else %}No change from the previous period
+                            {% endif %}
+                        </p>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+
+        <section class="profile-panel" aria-labelledby="largest-heading">
+            <h2 class="panel-title" id="largest-heading">Largest expenses</h2>
+            <div class="table-scroll">
+                <table class="txn-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="amount">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in largest %}
+                        <tr>
+                            <td class="txn-date">{{ t.date|short_date }}</td>
+                            <td>{{ t.description or 'No description' }}</td>
+                            <td><span class="badge badge-{{ t.category|lower }}">{{ t.category }}</span></td>
+                            <td class="amount">{{ t.amount|inr }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {% endif %}
     </div>
 </section>
 

@@ -1135,76 +1135,80 @@ html.modal-open { overflow: hidden; }
 }
 
 /* ------------------------------------------------------------------ */
-/* Analytics (coming soon)                                             */
+/* Analytics                                                           */
 /* ------------------------------------------------------------------ */
+/* The page reuses the profile classes (profile-section, profile-panel,
+   stat-tile, period-filter, category-*, txn-table, empty-state). Only what
+   the profile page doesn't have is defined here. */
 
-.analytics-section {
-    padding: 3rem 2rem 4rem;
-}
-
-.analytics-card {
-    max-width: var(--max-width);
-    min-height: 682px;
-    margin: 0 auto;
-    padding: 3rem 2rem;
+.analytics-header {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-}
-
-.analytics-badge {
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--accent-light);
-    color: var(--accent);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 17px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    gap: 0.35rem;
 }
 
 .analytics-title {
-    margin: 1rem 0;
     font-family: var(--font-display);
-    font-size: 40px;
+    font-size: 2.25rem;
     font-weight: 400;
     line-height: 1.15;
     color: var(--ink);
 }
 
-.analytics-text {
-    max-width: 440px;
-    margin-bottom: 1.5rem;
+.analytics-subtitle {
     font-size: 1rem;
-    line-height: 21px;
     color: var(--ink-body);
 }
 
-.analytics-back {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 22px;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--ink);
-    transition: border-color 0.2s;
+/* Four tiles, so .profile-stats (three columns) can't be reused. */
+.analytics-stats {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 1rem;
 }
 
-.analytics-back:hover { border-color: var(--ink); }
+.stat-note {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+}
 
-.analytics-back:focus-visible {
-    outline: 2px solid var(--accent-2);
-    outline-offset: 2px;
+.analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+
+.comparison-text {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.comparison-detail {
+    margin-top: 0.35rem;
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.trend-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.trend-partial {
+    color: var(--ink-muted);
+    font-weight: 400;
+}
+
+.category-change {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1352,6 +1356,8 @@ html.modal-open { overflow: hidden; }
 
     .profile-stats { grid-template-columns: 1fr; }
     .profile-panels { grid-template-columns: 1fr; }
+    .analytics-stats { grid-template-columns: 1fr 1fr; }
+    .analytics-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {
@@ -1388,12 +1394,8 @@ html.modal-open { overflow: hidden; }
     .stat-tile--primary .stat-value { font-size: 1.9rem; }
     .empty-state .btn-ghost { min-height: 40px; }
 
-    .analytics-section { padding: 2rem 1rem 3rem; }
-    .analytics-card {
-        min-height: 480px;
-        padding: 2rem 1.25rem;
-    }
     .analytics-title { font-size: 2rem; }
+    .analytics-stats { grid-template-columns: 1fr; }
 
     /* Full-width filter with equal options, so all three fit at 375px. */
     .period-filter { align-self: stretch; }
