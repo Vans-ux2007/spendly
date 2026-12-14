@@ -22,7 +22,7 @@
         </p>
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="hero-btn-primary">Create free account</a>
-            <a href="#features" class="hero-btn-secondary" data-video-open>See how it works</a>
+            <a href="{{ url_for('static', filename='video/spendly-how-it-works.mp4') }}" class="hero-btn-secondary" data-video-open>See how it works</a>
         </div>
     </div>
     <div class="hero-visual">
@@ -68,11 +68,13 @@
 </section>
 
 <!-- Video modal, opened by the "See how it works" button.
-     To change the video, edit the URL in data-video-src below. -->
-<div class="video-modal" id="video-modal" data-video-src="https://www.youtube.com/embed/M7lc1UVf-VE" hidden>
-    <div class="video-modal-dialog" role="dialog" aria-modal="true" aria-label="Product video">
+     The video is static/video/spendly-how-it-works.mp4. -->
+<div class="video-modal" id="video-modal" hidden>
+    <div class="video-modal-dialog" role="dialog" aria-modal="true" aria-label="How Spendly works">
         <button type="button" class="video-modal-close" aria-label="Close video">&times;</button>
-        <div class="video-modal-frame" id="video-modal-frame"></div>
+        <div class="video-modal-frame">
+            <video id="video-modal-player" src="{{ url_for('static', filename='video/spendly-how-it-works.mp4') }}" controls playsinline preload="none"></video>
+        </div>
     </div>
 </div>
 
