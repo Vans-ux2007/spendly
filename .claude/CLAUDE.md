@@ -41,6 +41,7 @@ expense-tracker/
 │   └── terms.html          # terms and conditions at /terms
 ├── static/                 # files served as-is
 │   ├── css/style.css       # all styling
+│   ├── img/favicon.svg     # browser tab icon (the ◈ brand mark)
 │   └── js/main.js          # vanilla JS, one IIFE per feature (currently: landing video modal)
 ├── spendly.db              # SQLite database, created on startup (gitignored)
 ├── requirements.txt        # Python dependencies
