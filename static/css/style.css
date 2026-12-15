@@ -8,7 +8,7 @@
     --ink-body: #4f4e49;
     --ink-muted: #6b6b6b;
     --ink-faint: #a0a0a0;
-    --paper: #f7f6f3;
+    --paper: #ffffff;
     --paper-warm: #f0ede6;
     --paper-card: #ffffff;
     --accent: #1a472a;
@@ -879,7 +879,7 @@ html.modal-open { overflow: hidden; }
 }
 
 .txn-table tbody tr:last-child td { border-bottom: none; }
-.txn-table tbody tr:hover { background: var(--paper); }
+.txn-table tbody tr:hover { background: var(--paper-warm); }
 
 .txn-table .txn-date { color: var(--ink-muted); }
 
